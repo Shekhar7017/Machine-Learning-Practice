@@ -44,3 +44,13 @@ def load_data():
     print("\nDataset loaded successfully!")
     print("Dataset Shape:",df.shape)
     return df
+
+# =====================================================================
+# DATA VALIDATION
+# =====================================================================
+
+def validate_data(df):
+    required_columns = FEATURES + [TARGET]
+    missing_columns = [col for col in required_columns if col not in df.columns]
+    if missing_columns:
+        raise ValueError(f"Missing columns: {missing_columns}")
