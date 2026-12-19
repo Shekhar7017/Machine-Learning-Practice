@@ -51,6 +51,111 @@ def load_data():
 
 def validate_data(df):
     required_columns = FEATURES + [TARGET]
+    
     missing_columns = [col for col in required_columns if col not in df.columns]
+    
     if missing_columns:
         raise ValueError(f"Missing columns: {missing_columns}")
+
+    if df[required_columns].isnull().any().any():
+        raise ValueError("Dataset contains missing values.")
+    
+    if df.duplicated().any():
+        raise ValueError("Dataset contains duplicate records.")
+
+    if not set(
+        df["Extracurriular Activities"].unique()).issubset({"Yes","No"}):
+        raise ValueError("Unexpected extracurricula activity values.")
+    
+    print("\nData Validation successful!")
+    
+
+# ======================================================================
+# PREPROCESSING PIPELINE
+# ======================================================================
+
+def preprocessing_pipeline():
+    numerical_features = ["Hours Studied", "Previous Score", "Sleep Hours","Sample Questions Papers Practiced"]
+    categorical_features = ["Extracurricular Activities"]
+    
+    numerical_transformer = StandardScaler()
+    categorical_transformer = OneHotEncoder(handle_unknown='ignore')
+    
+    preprocessor = ColumnTransformer(
+        transformers = [
+            ("num", numerical_transformer, numerical_features), 
+            ("cat", categorical_transformer, categorical_features)
+        ]
+    )
+    
+    pipeline = Pipeline(steps = [
+        ("preprocessor",preprocessor),
+        ("model", LinearRegression())
+    ])
+    
+    return pipeline
+
+
+# ====================================================================
+# MODEL TRAINING AND EVALUATION
+# ====================================================================
+
+def train_and_evaluate(df):
+    X = df[FEATURES]
+    y= df[TARGET]
+    
+    X_train, X_test, y_train, y_test = (train_test_split(X,y,test_size=0.2,random_state=42))
+    
+    pipeline = preprocessing_pipeline()
+    
+    # Train model on only training data
+    pipeline.fit(X_train, y_train)
+    
+    # Test prediction 
+    predictions = pipeline.predict(X_test)
+    
+    # Calculate metrics
+    mae = mean_absolute_error(y_test, predictions)
+    mse = mean_squared_error(y_test, predictions)
+    rmse = np.sqrt(mse)
+    r2 = r2_score(y_test, predictions)
+    
+    metrics = {
+        "Algorithm": "Linear Regression",
+        "Training Samples": len(X_train),
+        "Testing Samples": len(X_test),
+        "Mean Absolute Error": round(mae, 5),
+        "Mean Squared Error": round(mse, 5),
+        "Root Mean Squared Error": round(rmse, 5),
+        "R2-Score": round(r2, 5)
+    }
+    
+    print("\n============= MODEL EVALUATION =============")
+    for key, value in metrics.items():
+        print(f"{key}: {value}")
+    
+    return metrics
+
+# ===================================================================
+# FINAL PRODUCTION MODEL 
+# ===================================================================
+
+def save_production_model(df):
+    X = df[FEATURES]
+    y = df[TARGET]
+    
+    production_pipeline = preprocessing_pipeline()
+    
+    # Retrain on complete dataset 
+    production_pipeline.fit(X,y)
+    
+    # Save Model
+    joblib.dump(
+        production_pipeline,
+        MODEL_PATH
+    )
+    
+    print("\nProduction Model Saved!")
+    print("Model Location:", MODEL_PATH)
+    
+    return production_pipeline
