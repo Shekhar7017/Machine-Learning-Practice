@@ -1,0 +1,9 @@
+{
+    "Algorithm": "Linear Regression",
+    "Training Samples": 7898,
+    "Testing Samples": 1975,
+    "Mean Absolute Error": 1.64697,
+    "Mean Squared Error": 4.3059,
+    "Root Mean Squared Error": 2.07507,
+    "R2-Score": 0.98843
+}

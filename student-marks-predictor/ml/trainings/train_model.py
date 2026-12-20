@@ -32,8 +32,10 @@ METRICS_PATH = MODEL_DIR / "model_metrics.json"
 # FEATURE AND TARGET DEFINATION
 # =====================================================================
 
-FEATURES = ["Hours Studied", "Previous Score", "Extracurricular Activities", "Sleep Hours", "Sample Questions Papers Predicted"]
-TARGET = "Performance Score"
+FEATURES = ["Hours Studied", "Previous Scores", "Extracurricular Activities", "Sleep Hours", "Sample Question Papers Practiced"]
+TARGET = "Performance Index"
+
+
 
 # =====================================================================
 # LOAD DATASET
@@ -64,7 +66,7 @@ def validate_data(df):
         raise ValueError("Dataset contains duplicate records.")
 
     if not set(
-        df["Extracurriular Activities"].unique()).issubset({"Yes","No"}):
+        df["Extracurricular Activities"].unique()).issubset({"Yes","No"}):
         raise ValueError("Unexpected extracurricula activity values.")
     
     print("\nData Validation successful!")
@@ -75,7 +77,7 @@ def validate_data(df):
 # ======================================================================
 
 def preprocessing_pipeline():
-    numerical_features = ["Hours Studied", "Previous Score", "Sleep Hours","Sample Questions Papers Practiced"]
+    numerical_features = ["Hours Studied", "Previous Scores", "Sleep Hours","Sample Question Papers Practiced"]
     categorical_features = ["Extracurricular Activities"]
     
     numerical_transformer = StandardScaler()
@@ -194,3 +196,11 @@ def main():
     
 if __name__ == "__main__":
     main()
+    
+    
+    
+
+    
+    
+    
+    
