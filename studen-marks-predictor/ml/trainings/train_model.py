@@ -159,3 +159,38 @@ def save_production_model(df):
     print("Model Location:", MODEL_PATH)
     
     return production_pipeline
+
+# ======================================================================
+# SAVE MODEL METRICS
+# ======================================================================
+
+def save_metrics(metrics):
+    with open(METRICS_PATH,'w') as file:
+        json.dump(metrics,file,indent=4)
+        
+    print("\nMetrics save:", METRICS_PATH)
+    
+
+# ======================================================================
+# MAIN EXECUTION
+# ======================================================================
+
+def main():
+    print("\nSTUDENT PERFORMANCE PREDICTION")
+    print("Starting ML Pipeline......")
+    
+    df = load_data()
+    validate_data(df)
+    metrics = train_and_evaluate(df)
+    
+    save_production_model(df)
+    
+    save_metrics(metrics)
+    
+    print("\n===============================")
+    print("ML PIPELINE COMPLETED SUCCESSFULLY!")
+    print("=================================")
+    
+    
+if __name__ == "__main__":
+    main()
