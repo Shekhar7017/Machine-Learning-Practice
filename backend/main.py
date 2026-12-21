@@ -63,32 +63,73 @@ def health_check():
 
 @app.post("/predict")
 def predict(data: StudentData):
+
     try:
+
         input_data = pd.DataFrame([{
-            "Hours Studied":data.hours_studied,
-            "Previous Score": data.previous_scores,
-            "Extracurricular Activities": data.extracurricular_activities,
+
+            "Hours Studied": data.hours_studied,
+
+            "Previous Scores": data.previous_scores,
+
+            "Extracurricular Activities":
+                data.extracurricular_activities,
+
             "Sleep Hours": data.sleep_hours,
-            "Sample Question Papers Practiced": data.sample_question_papers_practiced
+
+            "Sample Question Papers Practiced":
+                data.sample_question_papers_practiced
+
         }])
-        
+
+        # DEBUG: Check model and input columns
+
+        print("\nModel Expected Columns:")
+        print(model.feature_names_in_)
+
+        print("\nInput DataFrame Columns:")
+        print(input_data.columns.tolist())
+
+        # Check missing features
+
+        expected_columns = set(model.feature_names_in_)
+
+        actual_columns = set(input_data.columns)
+
+        missing_columns = expected_columns - actual_columns
+
+        if missing_columns:
+
+            raise ValueError(
+                f"Missing features: {missing_columns}"
+            )
+
+        # Generate prediction
+
         prediction = model.predict(input_data)
-        
-        predicted_value = round(float(prediction[0]),2)
-        
+
+        predicted_value = round(
+            float(prediction[0]), 2
+        )
+
         return {
+
             "success": True,
-            "predicted_perfomance_index":predicted_value,
-            "algorithm":"Linear Regression"
+
+            "predicted_performance_index":
+                predicted_value,
+
+            "algorithm": "Linear Regression"
+
         }
 
     except Exception as error:
-        print("\n========== PREDICTION ERROR ==========")
-        
+
+        import traceback
+
         traceback.print_exc()
-        
+
         raise HTTPException(
             status_code=500,
-            details=str(error)
+            detail=str(error)
         )
-
