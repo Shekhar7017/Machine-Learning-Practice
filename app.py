@@ -1,0 +1,381 @@
+import streamlit as st
+import requests
+import json
+
+from pathlib import Path
+import plotly.graph_objects as go
+
+
+# ====================================================================
+# CONFIGURATION
+# ====================================================================
+
+st.set_page_config(
+    page_title="Student Performance AI",
+    page_icon = "🎓",
+    layout="wide",
+    initial_sidebar_status="expand"
+)
+
+API_URL = "http://127.0.0.1:8000"
+
+PROJECT_ROOT = Path(__file__).resolve().parent
+
+METRICS_PATH = (
+    PROJECT_ROOT
+    / "student-marks-predictor"
+    / "ml"
+    / "models"
+    / "models_metrics.json"
+)
+
+
+# ====================================================================
+# CUSTOM CSS
+# ====================================================================
+
+st.markdown("""
+            <style>
+            .main {
+                background-color:#f5f7fb;
+            }
+            
+            .block-container {
+                padding-top: 2rem;
+            }
+            
+            [data-testid="stMetric"]{
+                background-color:white;
+                padding:20px;
+                border-radius:12px;
+                border: 1px solid #e5e7eb;
+            }
+            
+            .stButton button {
+                width:100%;
+                border-radius:8px;
+                height:45px;
+                font-weight:bold;
+            }
+            
+            </style>
+        """, unsafe_allow_html=True)
+
+# ====================================================================
+# LOAD MODEL METRICS
+# ====================================================================
+
+def load_metrics():
+    if METRICS_PATH.exists():
+        with open(METRICS_PATH, "r") as file:
+            return json.load(file)
+    return {}
+
+metrics = load_metrics()
+
+
+# ====================================================================
+# API HEALTH CHECK
+# ====================================================================
+
+def check_api():
+    try: 
+        response = requests.get(
+            f'{API_URL}/health',
+            timeout = 3
+        )
+        
+        if response.status_code == 200:
+            return True
+        
+        return False
+    except requests.exception.RequestException:
+        return False
+    
+    
+api_status = check_api()
+
+
+# ====================================================================
+# SIDEBAR
+# ====================================================================
+
+with st.sidebar:
+    st.title("🎓 Student AI")
+    st.caption("Performance Prediction System")
+    st.divider()
+    
+    page = st.radio(
+        "Navigation",["Dashboard","Student Prediction","Model Performance", "About Project"]
+    )
+    
+    st.divider()
+    
+    if api_status:
+        st.success("Backend Connected")
+        
+    else:
+        st.error("Backend Offline")
+        
+    st.caption("Powered by Python + FastAPI + ML")
+    
+
+
+# ====================================================================
+# DASHBOARD
+# ====================================================================
+
+if page == "Dashboard":
+    st.title("🎓 Student Performance Dashboard")    
+    
+    st.write(
+        "Welcome to the Student Performance"
+        "Prediction and Analytics System"
+    )
+    
+    st.divider()
+    
+    col1,col2,col3 = st.columns(3)
+    
+    with col1:
+        st.metrics(
+            "ML Algorithm",
+            "Linear Regression"
+        )
+        
+    with col2:
+        st.metrics(
+            "Model R² Score",
+            metrics.get("r2_score","N/A")
+        )
+        
+    with col3:
+        st.metrics(
+            "Model RMSE",
+            metrics.get("rmse","N/A")
+        )
+        
+    st.divider()
+    
+    st.subheader("System Architecture")
+    
+    st.info(
+        "Streamlit Frontent -> FastAPI Backend"
+        "-> Scikit-learn Model -> Prediction Result"
+    )
+    
+    st.subheader("Backend Status")
+    
+    if api_status:
+        st.success("FastAPI is running succesfully!")
+        
+    else:
+        st.warning(
+            "Start FastAPI using:"
+            "Uvicorn Backend.main:app --reload"
+        )
+        
+# ==========================================
+# STUDENT PREDICTION
+# ==========================================
+
+elif page == "Student Prediction":
+    st.title("📊 Sstudent Performance Prediction")
+    
+    st.write(
+        "Enter Student Information ot predict"
+        "the Performance Score"
+    )
+    
+    st.divider()
+    
+    with st.form("prediction_form"):
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            hours_studied = st.number_input("Hour Studied",min_value=0.0, max_value=24.0,value=5.0)
+            
+            previous_scores=st.number_input(
+                "Previous Scores",
+                min_value=0.0,
+                max_value=100.0,
+                value=75.0
+            )
+            
+            extracurricular = st.selectbox(
+                "Extracurricular Activities",
+                ["Yes","No"]
+            )
+
+        with col2:
+            sleep_hours = st.number_input(
+                "Sleep Hours", min_value=0.0, max_value=24.0, value=7.0
+            )
+
+            question_papers = st.number_input(
+                "Sample Question Papers Practices",
+                min_value=0,
+                max_value=500,
+                value=4
+            )
+            
+        submitted = st.form_submit_button(
+            "🚀 Predict Performance"
+        )
+        
+    if submitted:
+        payload = {
+            "hours_studied":hours_studied,
+            "previous_scores":previous_scores,
+            "extracurricular_activities":extracurricular,
+            "sleep_hours":sleep_hours,
+            "sample_question_papers_practiced":
+                question_papers
+        }
+        
+        try:
+            with st.spinner(
+                "ML Model si generating prediction...."
+            ):
+                response = requests.post(
+                    f"{API_URL}/predict",
+                    json=payload,
+                    timeout=10
+                )
+            if response.status_code==200:
+                result = response.json()
+                
+                prediction = result[
+                    "predicted_performance_index"
+                ]
+                
+                st.success(
+                    "Prediction generated sucessfully!"
+                )
+                
+                st.divider()
+                
+                st.subheader("Prediction Result")
+                
+                col1,col2 = st.columns(2)
+                
+                with col1:
+                    st.metric(
+                        "Predicted Performance Index",
+                        prediction
+                    )
+                    
+                with col2:
+                    st.metric(
+                        "ML Algorithm",
+                        result["algorithm"]
+                    )
+                    
+                st.info(
+                    "This is a model-generated prediction,"
+                    "not a guaranteed examination score"
+                )
+            
+            else:
+                st.error(f"API Error {response.status_code}") 
+                
+                st.code(response.text)
+                
+        except requests.exception.RequestException as error:
+            st.error(
+                f"Backend connection failde: {error}"
+            )
+                
+                
+# ==========================================
+# MODEL PERFORMANCE
+# ==========================================
+
+elif page == "Model Performance":
+    st.title("📈 Model Performance")
+    
+    st.write(
+        "Evalution result from the trained"
+        "Linear Regression Model."
+    )
+    
+    if metrics:
+        col1, col2, col3, col4 = st.columns(4)
+        
+        with col1:
+            st.metric("MAE", metrics.get("mae","N/A"))
+        
+        with col2:
+            st.metric("MSE", metrics.get("mse","N/A"))
+            
+        with col3:
+            st.metric("RMSE", metrics.get("rmse","N/A"))
+            
+        metric_name = ["MAE", "RMSE"]
+        
+        metric_values = [
+            metrics.get('mae',0),
+            metrics.get('rmse',0)
+        ]
+        
+        fig = go.Figure(
+            data=[
+                go.Bar(
+                    x=metric_name,
+                    y=metric_values
+                )
+            ]
+        )
+            
+        fig.update_layout(
+            title="Regression Error Metrics",
+            yaxis_title="Error Value",
+            template="plotly_white"
+        )
+        
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+    
+    else:
+        st.warning(
+            "Model metrics not found."
+            "Run the training script first."
+        )
+# ==========================================
+# ABOUT PROJECT
+# ==========================================
+
+elif page == "About Project":
+
+    st.title("About This Project")
+
+    st.markdown("""
+    ### Student Performance Prediction & Analytics System
+
+    An end-to-end Machine Learning application
+    developed using Python.
+
+    **Technologies:**
+
+    - Python
+    - Pandas
+    - NumPy
+    - Scikit-learn
+    - FastAPI
+    - Streamlit
+    - Plotly
+
+    **Machine Learning Algorithm:**
+
+    Linear Regression
+
+    **Architecture:**
+
+    Streamlit → FastAPI → ML Pipeline → Prediction
+    """)
+
+    st.caption(
+        "Developed as an AI/ML Engineering project."
+    )
