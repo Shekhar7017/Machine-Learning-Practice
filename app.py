@@ -14,7 +14,7 @@ st.set_page_config(
     page_title="Student Performance AI",
     page_icon = "🎓",
     layout="wide",
-    initial_sidebar_status="expand"
+    initial_sidebar_state="expanded"
 )
 
 API_URL = "http://127.0.0.1:8000"
@@ -89,7 +89,7 @@ def check_api():
             return True
         
         return False
-    except requests.exception.RequestException:
+    except requests.exceptions.RequestException:
         return False
     
     
@@ -146,13 +146,13 @@ if page == "Dashboard":
     with col2:
         st.metrics(
             "Model R² Score",
-            metrics.get("r2_score","N/A")
+            st.metrics.get("r2_score","N/A")
         )
         
     with col3:
         st.metrics(
             "Model RMSE",
-            metrics.get("rmse","N/A")
+           st.metrics.get("rmse","N/A")
         )
         
     st.divider()
@@ -260,13 +260,13 @@ elif page == "Student Prediction":
                 col1,col2 = st.columns(2)
                 
                 with col1:
-                    st.metric(
+                    st.metrics(
                         "Predicted Performance Index",
                         prediction
                     )
                     
                 with col2:
-                    st.metric(
+                    st.metrics(
                         "ML Algorithm",
                         result["algorithm"]
                     )
@@ -303,19 +303,19 @@ elif page == "Model Performance":
         col1, col2, col3, col4 = st.columns(4)
         
         with col1:
-            st.metric("MAE", metrics.get("mae","N/A"))
+            st.metrics("MAE", st.metrics.get("mae","N/A"))
         
         with col2:
-            st.metric("MSE", metrics.get("mse","N/A"))
+            st.metrics("MSE", st.metrics.get("mse","N/A"))
             
         with col3:
-            st.metric("RMSE", metrics.get("rmse","N/A"))
+            st.metrics("RMSE", st.metrics.get("rmse","N/A"))
             
         metric_name = ["MAE", "RMSE"]
         
         metric_values = [
-            metrics.get('mae',0),
-            metrics.get('rmse',0)
+            st.metrics.get('mae',0),
+            st.metrics.get('rmse',0)
         ]
         
         fig = go.Figure(
