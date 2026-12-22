@@ -36,8 +36,12 @@ METRICS_PATH = (
 
 st.markdown("""
             <style>
-            .main {
-                background-color:#f5f7fb;
+            .stApp {
+                background-color:#f1f5f9;
+            }
+            
+            [data-testid="stSidebar"] {
+                background-color: #FFFFFF;
             }
             
             .block-container {
@@ -45,17 +49,31 @@ st.markdown("""
             }
             
             [data-testid="stMetric"]{
-                background-color:white;
-                padding:20px;
-                border-radius:12px;
-                border: 1px solid #e5e7eb;
+                background-color:#FFFFFF;
+                padding:22px;
+                border-radius:14px;
+                border: 1px solid #e2e8f0;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.04);
             }
             
+            [data-testid="stMetricValue"] {
+                color: #1d4ed8;
+            }
+            
+            
             .stButton button {
+                background-color: #2563rb;
+                color:white;
                 width:100%;
                 border-radius:8px;
                 height:45px;
                 font-weight:bold;
+                border:none;
+            }
+            
+            .stButton button:hover {
+                background-color: #1d4ed8;
+                color: white;
             }
             
             </style>
@@ -138,21 +156,21 @@ if page == "Dashboard":
     col1,col2,col3 = st.columns(3)
     
     with col1:
-        st.metrics(
+        st.metric(
             "ML Algorithm",
             "Linear Regression"
         )
         
     with col2:
-        st.metrics(
+        st.metric(
             "Model R² Score",
-            st.metrics.get("r2_score","N/A")
+            metrics.get("r2_score","N/A")
         )
         
     with col3:
-        st.metrics(
+        st.metric(
             "Model RMSE",
-           st.metrics.get("rmse","N/A")
+           metrics.get("rmse","N/A")
         )
         
     st.divider()
@@ -260,13 +278,13 @@ elif page == "Student Prediction":
                 col1,col2 = st.columns(2)
                 
                 with col1:
-                    st.metrics(
+                    st.metric(
                         "Predicted Performance Index",
                         prediction
                     )
                     
                 with col2:
-                    st.metrics(
+                    st.metric(
                         "ML Algorithm",
                         result["algorithm"]
                     )
@@ -281,7 +299,7 @@ elif page == "Student Prediction":
                 
                 st.code(response.text)
                 
-        except requests.exception.RequestException as error:
+        except requests.exceptions.RequestException as error:
             st.error(
                 f"Backend connection failde: {error}"
             )
@@ -303,19 +321,19 @@ elif page == "Model Performance":
         col1, col2, col3, col4 = st.columns(4)
         
         with col1:
-            st.metrics("MAE", st.metrics.get("mae","N/A"))
+            st.metric("MAE", metrics.get("mae","N/A"))
         
         with col2:
-            st.metrics("MSE", st.metrics.get("mse","N/A"))
+            st.metric("MSE", metrics.get("mse","N/A"))
             
         with col3:
-            st.metrics("RMSE", st.metrics.get("rmse","N/A"))
+            st.metric("RMSE", metrics.get("rmse","N/A"))
             
         metric_name = ["MAE", "RMSE"]
         
         metric_values = [
-            st.metrics.get('mae',0),
-            st.metrics.get('rmse',0)
+            metrics.get('mae',0),
+            metrics.get('rmse',0)
         ]
         
         fig = go.Figure(
