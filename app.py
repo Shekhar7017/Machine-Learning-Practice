@@ -1,7 +1,7 @@
 import streamlit as st
 import requests
 import json
-
+import pandas as pd
 from pathlib import Path
 import plotly.graph_objects as go
 
@@ -113,6 +113,25 @@ def check_api():
     
 api_status = check_api()
 
+#====================================================================
+# PREDICTION HISTORY FUNCTION
+#====================================================================
+
+def get_prediction_history():
+    try:
+        response=requests.get(
+            f'{API_URL}/prediction',timeout=10
+        )
+        
+        response.raise_for_status()
+        
+        return response.json()
+    
+    except requests.exceptions.RequestException as e:
+        st.error(f"Bakend Error:{e}")
+        
+        return []
+
 
 # ====================================================================
 # SIDEBAR
@@ -124,7 +143,7 @@ with st.sidebar:
     st.divider()
     
     page = st.radio(
-        "Navigation",["Dashboard","Student Prediction","Model Performance", "About Project"]
+        "Navigation",["Dashboard","Student Prediction","Model Performance","Prediction History", "About Project"]
     )
     
     st.divider()
@@ -361,6 +380,57 @@ elif page == "Model Performance":
             "Model metrics not found."
             "Run the training script first."
         )
+        
+        
+        
+# =====================================================================
+#  PREDICTION HISTORY
+# =====================================================================
+
+elif page == "Prediction History":
+    st.title("📊 Prediction History")
+    
+    st.write("View all previously generated student predictions.")
+    
+    records = get_prediction_history()
+    
+    if records:
+        df = pd.DataFrame(records)
+        
+        # Total Prediction
+        st.metric(
+            "Total Predictions",
+            len(df)
+        )
+        
+        st.divider()
+        
+        # Search
+        search = st.text_input("Search by Prediction ID")
+        
+        if search:
+            df = df[df["id"].astype(str).str.contains(search, casae=False)]
+            
+        # Display Records
+        st.subheader("All Predictions")
+        
+        st.dataframe(df, use_container_width=True, hide_index=True)
+        
+        # CSV Downlaod
+        
+        csv = df.to_csv(index=False).encode("utf-8")
+        
+        st.download_button(
+            label="📥 Download CSV",
+            data=csv,
+            file_name="student_prediction_history.csv",
+            mime="text/csv"
+        )
+    
+    else:
+        st.info("No prediction records found.")
+
+
 # ==========================================
 # ABOUT PROJECT
 # ==========================================
@@ -397,3 +467,5 @@ elif page == "About Project":
     st.caption(
         "Developed as an AI/ML Engineering project."
     )
+    
+    

@@ -1,9 +1,13 @@
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from fastapi import FastAPI, HTTPException, Depends
+from pydantic import BaseModel, Field, ConfigDict
 from pathlib import Path
 import joblib
 import traceback
 import pandas as pd
+from datetime import datetime
+from sqlalchemy.orm import Session
+from backend.database import Base, engine, get_db
+from backend.models import PredictionHistory
 
 # ======================================================================
 # APPLICATION CONFIGURATION
@@ -15,12 +19,15 @@ app = FastAPI(
     version='1.0.0'
 )
 
+Base.metadata.create_all(bind=engine)
+
 # ======================================================================
 # MODEL CONFIGURATION
 # ======================================================================
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 MODEL_PATH = (PROJECT_ROOT / "student-marks-predictor" / "ml" / "models" / "student_marks_predictor.joblib")
+
 
 # =====================================================================
 # LOAD MODEL 
@@ -46,6 +53,26 @@ class StudentData(BaseModel):
     
     sample_question_papers_practiced: int = Field(ge=0, le=1000)
     
+    
+    
+# ==================================================================
+# SCHEMA RESPONSE
+# ==================================================================
+
+class PredictionHistoryResponse(BaseModel):
+    model_config = ConfigDict(from_attribute=True)
+    
+    id:int
+    hours_studied:float
+    previous_scores:float
+    extracurricular_activitiess:str
+    sleep_hours:float
+    question_papers:int
+    predicted_performance_index:float
+    algorithm:str
+    created_at:datetime
+
+
 # ===================================================================
 # HEALTH CHECK
 # ===================================================================
@@ -62,7 +89,7 @@ def health_check():
 # ===================================================================
 
 @app.post("/predict")
-def predict(data: StudentData):
+def predict(data: StudentData, db:Session = Depends(get_db)):
 
     try:
 
@@ -111,15 +138,34 @@ def predict(data: StudentData):
         predicted_value = round(
             float(prediction[0]), 2
         )
+        
+        record = PredictionHistory(
+            hours_studied = data.hours_studied,
+            previous_scores=data.previous_scores,
+            extracurricular_activities=data.extracurricular_activities,
+            sleep_hours=data.sleep_hours,
+            question_papers=data.sample_question_papers_practiced,
+            predicted_performance_index=predicted_value,
+            algorithm="Linear Regression"
+            
+        )
+        
+        db.add(record)
+        db.commit()
+        db.refresh(record)
 
         return {
 
             "success": True,
-
+            
+            "prediction_id":record.id,
+            
             "predicted_performance_index":
                 predicted_value,
 
-            "algorithm": "Linear Regression"
+            "algorithm": "Linear Regression",
+            
+            "message":"Prediction saved successfully"
 
         }
 
@@ -133,3 +179,13 @@ def predict(data: StudentData):
             status_code=500,
             detail=str(error)
         )
+        
+@app.get("/prediction",response_model=list[PredictionHistoryResponse])
+def get_prediction(db:Session = Depends(get_db)):
+    records=(
+        db.query(PredictionHistory)
+        .order_by(PredictionHistory.id.desc())
+        .all()
+    )
+    
+    return records 
