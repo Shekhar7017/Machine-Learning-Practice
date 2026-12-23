@@ -198,7 +198,7 @@ if page == "Dashboard":
 # ==========================================
 
 elif page == "Student Prediction":
-    st.title("📊 Sstudent Performance Prediction")
+    st.title("📊 Student Performance Prediction")
     
     st.write(
         "Enter Student Information ot predict"
