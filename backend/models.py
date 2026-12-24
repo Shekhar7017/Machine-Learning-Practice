@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Interger, Float, String, DateTime
+from sqlalchemy import Column, Integer, Float, String, DateTime
 from sqlalchemy.sql import func
 
 from backend.database import Base
@@ -6,7 +6,7 @@ from backend.database import Base
 class PredictionHistory(Base):
     __tablename__ = "prediction_history"
     
-    id = Column(Interger, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True, index=True)
     
     hours_studied = Column(Float)
     
@@ -16,7 +16,7 @@ class PredictionHistory(Base):
     
     sleep_hours = Column(Float)
     
-    question_papers = Column(Interger)
+    question_papers = Column(Integer)
     
     predicted_performance_index = Column(Float)
     

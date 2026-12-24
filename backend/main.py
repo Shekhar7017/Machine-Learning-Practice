@@ -11,6 +11,7 @@ from backend.models import PredictionHistory
 
 # ======================================================================
 # APPLICATION CONFIGURATION
+
 # ======================================================================
 
 app = FastAPI(
@@ -65,7 +66,7 @@ class PredictionHistoryResponse(BaseModel):
     id:int
     hours_studied:float
     previous_scores:float
-    extracurricular_activitiess:str
+    extracurricular_activities:str
     sleep_hours:float
     question_papers:int
     predicted_performance_index:float
@@ -189,3 +190,11 @@ def get_prediction(db:Session = Depends(get_db)):
     )
     
     return records 
+
+
+@app.delete("/prediction/{prediction_id}")
+def delete_prediction(
+    prediction_id: int,
+    df:Session = Depends(get_db)
+):
+    record = db.query(PredictionHistory).filter(PredictionHistory.id == prediction_id).first()

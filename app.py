@@ -397,6 +397,8 @@ elif page == "Prediction History":
     if records:
         df = pd.DataFrame(records)
         
+        df["created_at"] = pd.to_datetime(df["created_at"])
+        
         # Total Prediction
         st.metric(
             "Total Predictions",
@@ -409,8 +411,75 @@ elif page == "Prediction History":
         search = st.text_input("Search by Prediction ID")
         
         if search:
-            df = df[df["id"].astype(str).str.contains(search, casae=False)]
+            df = df[df["id"].astype(str).str.contains(search, case=False)]
             
+        
+        # Algorithm Filter 
+        
+        algorithm = ['All'] + sorted(
+            df["algorithm"].dropna().unique().tolist()
+        )
+        
+        selected_algorithm = st.selectbox(
+            "Filter by Algorithm",algorithm
+        )
+        
+        if selected_algorithm != "All":
+            df = df[df['algorithm'] == selected_algorithm]
+            
+        # Performance Filter 
+        if not df.empty:
+            min_score = float(
+                df["predicted_performance_index"].min()
+            )    
+            
+            max_score=float(
+                df["predicted_performance_index"].max()
+            )
+            
+            score_range = st.slider(
+                "Performance Index Range",
+                min_value=min_score,
+                max_value=max_score,
+                value=(min_score,max_score)
+            )
+            
+            df = df[
+                df["predicted_performance_index"].between(
+                    score_range[0],
+                    score_range[1]
+                )
+            ]
+            
+            # Data Filter 
+            
+            if not df.empty:
+                start_date = st.date_input(
+                    "Start Date",
+                    value=df["created_at"].min().date()
+                )
+                
+                end_date=st.date_input(
+                    "End Date",
+                    value=df["created_at"].max().date()
+                )
+                
+                if start_date > end_date:
+                    st.error("Start date cannot be affter end date.")
+                    
+                else:
+                    df = df[
+                        df["created_at"].dt.date.between(
+                            start_date,end_date
+
+                        )
+                    ]
+            
+        st.subheader("Filtered Records")    
+        st.write(f"Showing {len(df)} records")
+            
+            
+        
         # Display Records
         st.subheader("All Predictions")
         
