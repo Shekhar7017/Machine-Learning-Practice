@@ -132,6 +132,22 @@ def get_prediction_history():
         
         return []
 
+# ====================================================================
+# DELETE FUNCTION
+# ====================================================================
+def delete_prediction(prediction_id):
+    try:
+        repsonse = requests.delete(
+            f"{API_URL}/predictions/{prediction_id}",
+            timeout=10
+        )
+        
+        response.raise_for_status()
+        
+        return True
+    except requests.exceptions.RequestException as e:
+        st.error(f"Delete Failed:{e}")
+        return False
 
 # ====================================================================
 # SIDEBAR
@@ -498,6 +514,38 @@ elif page == "Prediction History":
     
     else:
         st.info("No prediction records found.")
+
+
+    st.divider()
+    st.subheader("🗑️ Delete Prediction")
+    
+    if records:
+        record_ids = sorted(
+            [record[id] for record in records],
+            reverse = True
+        )
+        
+        selected_id = st.selectbox(
+            "Select Prediction ID to Delete",
+            record_ids
+        )
+
+        confirm = st.checkbox(
+            "I canfirm that I want to delete this record"
+        )
+        
+        if st.button("Delete Selected Record"):
+            if confirm:
+                if delete_prediction(selected_id):
+                    st.success(
+                        f"Prediction #{selected_id} deleted successfully!"
+                    )
+                    
+                    st.rerun()
+                else:
+                    st.warning("Please confirm before deleting.")
+                
+
 
 
 # ==========================================

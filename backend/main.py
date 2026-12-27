@@ -195,6 +195,29 @@ def get_prediction(db:Session = Depends(get_db)):
 @app.delete("/prediction/{prediction_id}")
 def delete_prediction(
     prediction_id: int,
-    df:Session = Depends(get_db)
+    db:Session = Depends(get_db)
 ):
     record = db.query(PredictionHistory).filter(PredictionHistory.id == prediction_id).first()
+    if record is None:
+        raise HTTPException(
+            status_code=404,
+            details="Prediction record not found"
+        )
+    try:
+        db.delete(record)
+        db.commit()
+        
+        return {
+            "success":True,
+            "message":"Prediction deleted successfully",
+            "deleted": prediction_id
+        }
+        
+    except Exception:
+        db.rollback()
+        
+        raise HTTPException(
+            status_code=500,
+            details="Unable to delete prediction"
+        )
+        
