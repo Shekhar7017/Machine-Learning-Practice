@@ -137,8 +137,8 @@ def get_prediction_history():
 # ====================================================================
 def delete_prediction(prediction_id):
     try:
-        repsonse = requests.delete(
-            f"{API_URL}/predictions/{prediction_id}",
+        response = requests.delete(
+            f"{API_URL}/prediction/{prediction_id}",
             timeout=10
         )
         
@@ -521,7 +521,7 @@ elif page == "Prediction History":
     
     if records:
         record_ids = sorted(
-            [record[id] for record in records],
+            [record['id'] for record in records],
             reverse = True
         )
         
