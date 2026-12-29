@@ -445,27 +445,24 @@ elif page == "Prediction History":
             
         # Performance Filter 
         if not df.empty:
-            min_score = float(
-                df["predicted_performance_index"].min()
-            )    
-            
-            max_score=float(
-                df["predicted_performance_index"].max()
-            )
-            
             score_range = st.slider(
                 "Performance Index Range",
-                min_value=min_score,
-                max_value=max_score,
-                value=(min_score,max_score)
-            )
-            
+                
+                min_value=0.0,
+                max_value=100.0,
+                
+                value=(0.0,100.0),
+                
+                step=0.5,
+                
+                key="performance_filter"
+                )
             df = df[
                 df["predicted_performance_index"].between(
                     score_range[0],
                     score_range[1]
                 )
-            ]
+                ]
             
             # Data Filter 
             
@@ -474,15 +471,15 @@ elif page == "Prediction History":
                     "Start Date",
                     value=df["created_at"].min().date()
                 )
-                
+                    
                 end_date=st.date_input(
                     "End Date",
                     value=df["created_at"].max().date()
                 )
-                
+                    
                 if start_date > end_date:
                     st.error("Start date cannot be affter end date.")
-                    
+                        
                 else:
                     df = df[
                         df["created_at"].dt.date.between(
